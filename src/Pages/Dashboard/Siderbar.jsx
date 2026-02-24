@@ -12,7 +12,9 @@ export default function Sidebar() {
 
             <ul className="p-4 space-y-2 text-sm font-medium">
                 <li className="px-4 py-3 rounded-lg bg-blue-600 text-white">Dashboard</li>
-                <Link to="/Dashboard">Dashboard</Link>
+                <Link to="/manager-dashboard">
+                    Managers Dashboard
+                </Link>
 
 
                 <li className="px-4 py-3 rounded-lg text-gray-600 hover:bg-blue-100">

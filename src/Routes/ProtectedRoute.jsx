@@ -1,11 +1,10 @@
+import React from "react";
 import { Navigate } from "react-router-dom";
 
-export default function ProtectedRoute({ children }) {
-    const isAuth = localStorage.getItem("adminAuth");
+const ProtectedRoute = ({ children }) => {
+    const isAuth = true; // change later with real auth
 
-    if (!isAuth) {
+    return isAuth ? children : <Navigate to="/" />;
+};
 
-    }
-
-    return children;
-}
+export default ProtectedRoute;

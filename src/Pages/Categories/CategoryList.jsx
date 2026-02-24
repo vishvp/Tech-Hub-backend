@@ -2,59 +2,80 @@ import { useEffect, useState } from "react";
 
 export default function CategoryList() {
     const [categories, setCategories] = useState([]);
-    const [editIndex, setEditIndex] = useState(null);
+    const [editId, setEditId] = useState(null);
     const [editValue, setEditValue] = useState("");
 
     const [newCategory, setNewCategory] = useState("");
     const [showAddForm, setShowAddForm] = useState(false);
 
-    // Load categories
+    const API_URL = "http://localhost:5000/api/categories";
+
+    // 🔥 Fetch Categories From Backend
+    const fetchCategories = async () => {
+        try {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            setCategories(data.data); // because backend sends { success, data }
+        } catch (error) {
+            console.error("Error fetching categories:", error);
+        }
+    };
+
     useEffect(() => {
-        const stored = JSON.parse(localStorage.getItem("brands")) || [
-            "HP",
-            "Dell",
-            "Samsung",
-            "Lenovo",
-            "Asus",
-        ];
-        setCategories(stored);
+        fetchCategories();
     }, []);
 
-    const saveToStorage = (data) => {
-        setCategories(data);
-        localStorage.setItem("brands", JSON.stringify(data));
-    };
-
-    const handleEdit = (index) => {
-        setEditIndex(index);
-        setEditValue(categories[index]);
-    };
-
-    const handleUpdate = () => {
-        if (!editValue.trim()) return;
-        const updated = [...categories];
-        updated[editIndex] = editValue.trim();
-        saveToStorage(updated);
-        setEditIndex(null);
-        setEditValue("");
-    };
-
-    const handleDelete = (index) => {
-        if (!window.confirm("Delete this category?")) return;
-        saveToStorage(categories.filter((_, i) => i !== index));
-    };
-
-    const handleAddCategory = () => {
+    // ✅ Add Category (POST)
+    const handleAddCategory = async () => {
         if (!newCategory.trim()) return;
 
-        if (categories.includes(newCategory.trim())) {
-            alert("Category already exists");
-            return;
-        }
+        try {
+            await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: newCategory })
+            });
 
-        saveToStorage([...categories, newCategory.trim()]);
-        setNewCategory("");
-        setShowAddForm(false);
+            setNewCategory("");
+            setShowAddForm(false);
+            fetchCategories(); // refresh list
+        } catch (error) {
+            console.error("Error adding category:", error);
+        }
+    };
+
+    // ✅ Update Category (PUT)
+    const handleUpdate = async () => {
+        if (!editValue.trim()) return;
+
+        try {
+            await fetch(`${API_URL}/${editId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: editValue })
+            });
+
+            setEditId(null);
+            setEditValue("");
+            fetchCategories();
+        } catch (error) {
+            console.error("Error updating:", error);
+        }
+    };
+
+    // ✅ Delete Category
+    const handleDelete = async (id) => {
+        if (!window.confirm("Delete this category?")) return;
+
+        try {
+            await fetch(`${API_URL}/${id}`, {
+                method: "DELETE"
+            });
+
+            fetchCategories();
+        } catch (error) {
+            console.error("Error deleting:", error);
+        }
     };
 
     return (
@@ -79,14 +100,9 @@ export default function CategoryList() {
                 </button>
             </div>
 
-
-            {/* ADD CATEGORY FORM */}
+            {/* ADD FORM */}
             {showAddForm && (
                 <div className="mb-6 bg-white border rounded-xl p-4 shadow-sm">
-                    <h3 className="font-semibold text-gray-700 mb-3">
-                        Add New Category
-                    </h3>
-
                     <div className="flex gap-3">
                         <input
                             type="text"
@@ -94,7 +110,7 @@ export default function CategoryList() {
                             onChange={(e) => setNewCategory(e.target.value)}
                             placeholder="Enter category name"
                             className="flex-1 border rounded-md px-3 py-2 text-sm
-              focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
 
                         <button
@@ -103,23 +119,12 @@ export default function CategoryList() {
                         >
                             Save
                         </button>
-
-                        <button
-                            onClick={() => {
-                                setShowAddForm(false);
-                                setNewCategory("");
-                            }}
-                            className="px-5 py-2 rounded-md bg-gray-100 text-gray-600 text-sm hover:bg-gray-200"
-                        >
-                            Cancel
-                        </button>
                     </div>
                 </div>
             )}
 
-            {/* TABLE CARD */}
+            {/* TABLE */}
             <div className="bg-white rounded-xl shadow border overflow-hidden">
-
                 <table className="w-full text-sm">
                     <thead className="bg-gray-50 text-gray-600">
                         <tr>
@@ -131,50 +136,46 @@ export default function CategoryList() {
 
                     <tbody>
                         {categories.map((cat, i) => (
-                            <tr
-                                key={i}
-                                className="border-t hover:bg-gray-50 transition"
-                            >
+                            <tr key={cat._id} className="border-t">
                                 <td className="px-6 py-4">{i + 1}</td>
 
                                 <td className="px-6 py-4">
-                                    {editIndex === i ? (
+                                    {editId === cat._id ? (
                                         <input
                                             value={editValue}
                                             onChange={(e) => setEditValue(e.target.value)}
-                                            className="w-full border rounded-md px-3 py-1
-                      focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            className="border rounded-md px-3 py-1"
                                         />
                                     ) : (
                                         <span className="font-medium text-gray-700">
-                                            {cat}
+                                            {cat.name}
                                         </span>
                                     )}
                                 </td>
 
                                 <td className="px-6 py-4 text-right space-x-2">
-                                    {editIndex === i ? (
+                                    {editId === cat._id ? (
                                         <button
                                             onClick={handleUpdate}
-                                            className="px-4 py-1.5 rounded-md bg-blue-600
-                      text-white text-sm hover:bg-blue-700"
+                                            className="px-4 py-1.5 rounded-md bg-blue-600 text-white text-sm"
                                         >
                                             Save
                                         </button>
                                     ) : (
                                         <button
-                                            onClick={() => handleEdit(i)}
-                                            className="px-4 py-1.5 rounded-md bg-blue-100
-                      text-blue-600 text-sm hover:bg-blue-200"
+                                            onClick={() => {
+                                                setEditId(cat._id);
+                                                setEditValue(cat.name);
+                                            }}
+                                            className="px-4 py-1.5 rounded-md bg-blue-100 text-blue-600 text-sm"
                                         >
                                             Edit
                                         </button>
                                     )}
 
                                     <button
-                                        onClick={() => handleDelete(i)}
-                                        className="px-4 py-1.5 rounded-md bg-red-100
-                    text-red-600 text-sm hover:bg-red-200"
+                                        onClick={() => handleDelete(cat._id)}
+                                        className="px-4 py-1.5 rounded-md bg-red-100 text-red-600 text-sm"
                                     >
                                         Delete
                                     </button>

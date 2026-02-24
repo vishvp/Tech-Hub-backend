@@ -1,10 +1,7 @@
 import React from "react";
-import { BrowserRouter, Routes, Route, } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import ProtectedRoute from "./ProtectedRoute";
-
-
-// AUTH
 
 // ADMIN PAGES
 import Dashboard from "../Pages/Dashboard/Dashboard";
@@ -19,17 +16,19 @@ import StockHistory from "../Pages/Stock/StockHistory";
 import StockIn from "../Pages/Stock/StockIn";
 import Stockout from "../Pages/Stock/StockOut";
 import SalesReport from "../Pages/Reports/SalesReport";
+
 import AdminLayout from "../Layouts/AdminLayout";
+
+// ✅ MANAGER
+import ManagerDashboard from "../Pages/Mangers/ManagersDashboard";
+import ManagerLayout from "../Layouts/ManagersLayout";
 
 export default function AppRoutes() {
     return (
         <BrowserRouter>
             <Routes>
 
-
-                {/* LOGIN PAGE */}
-
-                PROTECTED ADMIN ROUTES
+                {/* ================= ADMIN ROUTES ================= */}
 
                 <Route
                     path="/"
@@ -64,7 +63,6 @@ export default function AppRoutes() {
                     }
                 />
 
-
                 <Route
                     path="/AddProduct"
                     element={
@@ -95,7 +93,6 @@ export default function AppRoutes() {
                                 <Products />
                             </AdminLayout>
                         </ProtectedRoute>
-
                     }
                 />
 
@@ -132,7 +129,6 @@ export default function AppRoutes() {
                     }
                 />
 
-
                 <Route
                     path="/Stockout"
                     element={
@@ -145,7 +141,7 @@ export default function AppRoutes() {
                 />
 
                 <Route
-                    path="/Salesout enter"
+                    path="/Salesoutenter"
                     element={
                         <ProtectedRoute>
                             <AdminLayout>
@@ -154,7 +150,6 @@ export default function AppRoutes() {
                         </ProtectedRoute>
                     }
                 />
-
 
                 <Route
                     path="/Reports"
@@ -167,7 +162,18 @@ export default function AppRoutes() {
                     }
                 />
 
-                {/* FALLBACK */}
+                {/* ================= MANAGER ROUTE ================= */}
+
+                <Route
+                    path="/manager-dashboard"
+                    element={
+                        <ProtectedRoute>
+                            <ManagerLayout>
+                                <ManagerDashboard />
+                            </ManagerLayout>
+                        </ProtectedRoute>
+                    }
+                />
 
             </Routes>
         </BrowserRouter>
