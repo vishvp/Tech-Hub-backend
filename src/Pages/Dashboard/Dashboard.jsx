@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
 import {
     Chart as ChartJS,
     BarElement,
@@ -20,66 +21,135 @@ ChartJS.register(
 );
 
 export default function Dashboard() {
+    const [data, setData] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchDashboard();
+    }, []);
+
+    const fetchDashboard = async () => {
+        try {
+            const response = await fetch("http://localhost:5000/api/dashboard");
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch dashboard data");
+            }
+
+            const result = await response.json();
+            setData(result.data);
+        } catch (error) {
+            console.error("Dashboard Fetch Error:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading) return <h2 className="text-center mt-10">Loading...</h2>;
+    if (!data) return <h2 className="text-center mt-10">No Data Found</h2>;
+
+    // 📊 Bar Chart Data
     const barData = {
-        labels: ["Mobile", "Laptop", "Tablet", "Accessories"],
+        labels: ["Stock In", "Stock Out"],
         datasets: [
             {
-                data: [120, 90, 45, 70],
-                backgroundColor: "#38598b",
-                borderRadius: 6,
+                label: "Stock Movement",
+                data: [data.totalStockIn, data.totalStockOut],
+                backgroundColor: ["#16a34a", "#dc2626"],
             },
         ],
     };
 
-    const donutData = {
-        labels: ["Phone", "Laptop", "Ring", "Accessories"],
+    // 🍩 Doughnut Chart Data
+    const doughnutData = {
+        labels: ["Products", "Categories", "Brands"],
         datasets: [
             {
-                data: [40, 30, 15, 15],
-                backgroundColor: [
-                    "#38598b",
-                    "#113f67",
-                    "#22c55e",
-                    "#f59e0b",
+                data: [
+                    data.totalProducts,
+                    data.totalCategories,
+                    data.totalBrands,
                 ],
-                borderWidth: 0,
+                backgroundColor: ["#3b82f6", "#f59e0b", "#8b5cf6"],
             },
         ],
     };
 
     return (
-        <div className="space-y-6">
+        <div className="p-6">
 
-            {/* STATS */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {[
-                    ["Total Users", "10", "text-blue-600"],
-                    ["Total Products", "36", "text-green-600"],
-                    ["Total Stock", "3000", "text-purple-600"],
-                    ["Total Sales", "₹4,85,600", "text-orange-600"],
-                ].map(([title, value, color]) => (
-                    <div key={title} className="bg-white p-5 rounded-xl shadow">
-                        <h4 className="text-sm text-gray-500">{title}</h4>
-                        <p className={`text-2xl font-bold mt-2 ${color}`}>{value}</p>
-                    </div>
-                ))}
+            {/* 🔢 Summary Cards */}
+            <div className="grid grid-cols-4 gap-6 mb-8">
+                <div className="bg-white p-4 shadow rounded">
+                    <h3 className="text-gray-500">Total Products</h3>
+                    <h2 className="text-2xl font-bold">{data.totalProducts}</h2>
+                </div>
+
+                <div className="bg-white p-4 shadow rounded">
+                    <h3 className="text-gray-500">Total Categories</h3>
+                    <h2 className="text-2xl font-bold">{data.totalCategories}</h2>
+                </div>
+
+                <div className="bg-white p-4 shadow rounded">
+                    <h3 className="text-gray-500">Total Brands</h3>
+                    <h2 className="text-2xl font-bold">{data.totalBrands}</h2>
+                </div>
+
+                <div className="bg-white p-4 shadow rounded">
+                    <h3 className="text-gray-500">Inventory Value</h3>
+                    <h2 className="text-2xl font-bold">
+                        ₹ {data.totalInventoryValue}
+                    </h2>
+                </div>
             </div>
 
-            {/* CHARTS */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white p-6 rounded-xl shadow">
-                    <h3 className="text-lg font-semibold mb-4">
-                        Device-wise Sales
-                    </h3>
-                    <Bar data={barData} options={{ plugins: { legend: { display: false } } }} />
+            {/* 📊 Charts */}
+            <div className="grid grid-cols-2 gap-6 mb-8">
+                <div className="bg-white p-6 shadow rounded">
+                    <h3 className="mb-4 font-semibold">Stock Movement</h3>
+                    <Bar data={barData} />
                 </div>
 
-                <div className="bg-white p-6 rounded-xl shadow">
-                    <h3 className="text-lg font-semibold mb-4">
-                        Category Sales Distribution
-                    </h3>
-                    <Doughnut data={donutData} options={{ cutout: "70%" }} />
+                <div className="bg-white p-6 shadow rounded">
+                    <h3 className="mb-4 font-semibold">System Overview</h3>
+                    <Doughnut data={doughnutData} />
                 </div>
+            </div>
+
+            {/* ⚠ Low Stock Products */}
+            <div className="bg-white p-6 shadow rounded">
+                <h3 className="mb-4 font-semibold text-red-600">
+                    Low Stock Products
+                </h3>
+
+                {data.lowStockProducts.length === 0 ? (
+                    <p>No Low Stock Products</p>
+                ) : (
+                    <table className="w-full border">
+                        <thead>
+                            <tr className="bg-gray-100">
+                                <th className="p-2 border">Product</th>
+                                <th className="p-2 border">Current Stock</th>
+                                <th className="p-2 border">Min Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {data.lowStockProducts.map((item) => (
+                                <tr key={item._id}>
+                                    <td className="p-2 border">
+                                        {item.product_name}
+                                    </td>
+                                    <td className="p-2 border text-red-600">
+                                        {item.current_stock}
+                                    </td>
+                                    <td className="p-2 border">
+                                        {item.min_stock_level}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
             </div>
 
         </div>

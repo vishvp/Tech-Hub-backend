@@ -31,11 +31,11 @@ export default function Sidebar() {
 
 
                 <li className="px-4 py-3 rounded-lg text-gray-600 hover:bg-blue-100">
-                    <Link to="/StockIn">Purchase (Stock In)</Link>
+                    <Link to="/Stockout">Purchase (Stock In )</Link>
                 </li>
 
                 <li className="px-4 py-3 rounded-lg text-gray-600 hover:bg-blue-100">
-                    <Link to="/Stockout">Sales (Stock Out)</Link>
+                    <Link to="/Stockin">Sales (Stock Out)</Link>
                 </li>
 
                 <li className="px-4 py-3 rounded-lg text-gray-600 hover:bg-blue-100">
